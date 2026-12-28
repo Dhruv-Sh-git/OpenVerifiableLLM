@@ -63,9 +63,13 @@ def stamp_entry(run, entry):
                 reply = urllib.request.urlopen(req, timeout=30).read()
                 if not granted(reply):
                     raise ValueError("request not granted")
-                tmp = path.with_suffix(".tmp")
-                tmp.write_bytes(reply)
-                tmp.replace(path)
+                # Its own name per attempt: `stamp.py RUN` can stamp the same entry while training does.
+                tmp = path.with_suffix(f".{secrets.token_hex(8)}.tmp")
+                try:
+                    tmp.write_bytes(reply)
+                    tmp.replace(path)
+                finally:
+                    tmp.unlink(missing_ok=True)
                 break
             except Exception as e:  # a missing stamp is filled in later by `stamp.py RUN`
                 if attempt == 2:
